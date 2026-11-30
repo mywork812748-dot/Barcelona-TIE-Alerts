@@ -2,10 +2,13 @@ name: Barcelona TIE Alerts
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check Telegram secrets
         env:
@@ -15,15 +18,16 @@ jobs:
           test -n "$TELEGRAM_BOT_TOKEN"
           test -n "$TELEGRAM_CHAT_ID"
 
-      - name: Send Telegram test
+      - name: Check official portal response
+        run: |
+          curl -L -sS -o /tmp/portal.html -w "HTTP status: %{http_code}\n" \
+            "https://icp.administracionelectronica.gob.es/icpplus/index.html"
+
+      - name: Send Telegram status
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
           curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
             -d chat_id="${TELEGRAM_CHAT_ID}" \
-            -d text="Barcelona TIE Alerts: Telegram connection successful!"
-            - name: Check official portal response
-        run: |
-          curl -L -sS -o /tmp/portal.html -w "HTTP status: %{http_code}\n" \
-            "https://icp.administracionelectronica.gob.es/icpplus/index.html"
+            -d text="Barcelona TIE monitor ran. Check GitHub Actions for portal status. This does not confirm appointment availability."
